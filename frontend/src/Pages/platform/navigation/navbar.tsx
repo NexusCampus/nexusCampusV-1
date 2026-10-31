@@ -52,7 +52,7 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
                     <img
                         alt="NexusCampus Logo"
                         className="h-8 w-auto object-contain"
-                        src="/logo.png"
+                        src="/logoNexus.png"
                     />
                     <span className="font-headline-sm text-headline-sm text-text-main tracking-tight">
                         NexusCampus

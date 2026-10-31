@@ -6,6 +6,7 @@ import { ScheduleMonthView } from "./schedule/ScheduleMonthView";
 import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
 import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
+import { Heading1 } from "lucide-react";
 
 export function MySchedule() {
   const [items, setItems] = useState<ScheduleItem[]>([]);
@@ -15,6 +16,21 @@ export function MySchedule() {
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [schedules, setSchedules] = useState([]);
+
+  const fetchSchedules = async () => {
+    try {
+      const res = await fetch('http://localhost:3000/api/schedule');
+      const data = await res.json();
+      console.log("connection success");
+      setSchedules(data);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  useEffect(() => {
+    fetchSchedules();
+  }, []);
 
   const loadItems = async (tag: string) => {
     try {
@@ -122,6 +138,8 @@ export function MySchedule() {
         </div>
       )}
 
+      {schedules
+      }
       {/* Header Banner */}
       <ScheduleWelcome
         activeTag={activeTag}
