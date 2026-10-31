@@ -5,32 +5,17 @@ import { ScheduleDayView } from "./schedule/ScheduleDayView";
 import { ScheduleMonthView } from "./schedule/ScheduleMonthView";
 import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
+import { EditEventModal } from "./schedule/EditEventModal";
 import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
-import { Heading1 } from "lucide-react";
 
 export function MySchedule() {
   const [items, setItems] = useState<ScheduleItem[]>([]);
   const [activeTag, setActiveTag] = useState<string>("all");
   const [viewMode, setViewMode] = useState<"month" | "week" | "day">("week");
-  const [weekOffset, setWeekOffset] = useState<number>(0);
+  const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [editingItem, setEditingItem] = useState<ScheduleItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [schedules, setSchedules] = useState([]);
-
-  const fetchSchedules = async () => {
-    try {
-      const res = await fetch('http://localhost:3000/api/schedule');
-      const data = await res.json();
-      console.log("connection success");
-      setSchedules(data);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-  useEffect(() => {
-    fetchSchedules();
-  }, []);
 
   const loadItems = async (tag: string) => {
     try {
@@ -51,19 +36,6 @@ export function MySchedule() {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  const handleSyncCalendar = async () => {
-    setIsSyncing(true);
-    try {
-      const res = await ScheduleAPI.syncCalendar();
-      showToast(res.message || "Calendar synced with CalDAV & Google!");
-      await loadItems(activeTag);
-    } catch {
-      showToast("Sync completed locally.");
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
     try {
       const created = await ScheduleAPI.create(newItem);
@@ -71,6 +43,20 @@ export function MySchedule() {
       showToast(`Added event: "${created.title}"`);
     } catch (err) {
       console.error(err);
+      showToast("Failed to create task");
+    }
+  };
+
+  const handleUpdateItem = async (id: string | number, updated: Partial<ScheduleItem>) => {
+    try {
+      const res = await ScheduleAPI.update(id, updated);
+      setItems((prev) =>
+        prev.map((i) => (i.id === id ? { ...i, ...res } : i))
+      );
+      showToast(`Updated event: "${res.title || updated.title}"`);
+    } catch (err) {
+      console.error("Failed to update item", err);
+      showToast("Failed to update task");
     }
   };
 
@@ -109,24 +95,82 @@ export function MySchedule() {
     }
   };
 
-  const handleDeleteItem = async (id: number) => {
+  const handleDeleteItem = async (id: string | number) => {
     setItems((prev) => prev.filter((i) => i.id !== id));
     try {
       await ScheduleAPI.delete(id);
       showToast("Event removed from schedule");
     } catch (err) {
       console.error(err);
+      showToast("Failed to remove task");
     }
   };
 
-  // Date range title calculation based on offset
-  const currentWeekNumber = 42 + weekOffset;
-  const currentRangeText =
-    viewMode === "month"
-      ? `October 2026`
-      : viewMode === "day"
-      ? `Monday, Oct 12, 2026`
-      : `October 2026 - Week ${currentWeekNumber}`;
+  const handlePrev = () => {
+    setCurrentDate((prev) => {
+      const next = new Date(prev);
+      if (viewMode === "day") {
+        next.setDate(next.getDate() - 1);
+      } else if (viewMode === "week") {
+        next.setDate(next.getDate() - 7);
+      } else {
+        next.setMonth(next.getMonth() - 1);
+      }
+      return next;
+    });
+  };
+
+  const handleNext = () => {
+    setCurrentDate((prev) => {
+      const next = new Date(prev);
+      if (viewMode === "day") {
+        next.setDate(next.getDate() + 1);
+      } else if (viewMode === "week") {
+        next.setDate(next.getDate() + 7);
+      } else {
+        next.setMonth(next.getMonth() + 1);
+      }
+      return next;
+    });
+  };
+
+  // Date range title calculation dynamically from currentDate
+  const currentRangeText = (() => {
+    if (viewMode === "month") {
+      return currentDate.toLocaleDateString(undefined, {
+        month: "long",
+        year: "numeric",
+      });
+    }
+    if (viewMode === "day") {
+      return currentDate.toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    }
+
+    // Week range: Monday to Sunday
+    const current = new Date(currentDate);
+    const day = current.getDay();
+    const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(current);
+    monday.setDate(diffToMonday);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    const monStr = monday.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+    });
+    const sunStr = sunday.toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+    return `${monStr} – ${sunStr}`;
+  })();
 
   return (
     <div className="space-y-space-lg animate-fadeIn pb-12">
@@ -138,8 +182,6 @@ export function MySchedule() {
         </div>
       )}
 
-      {schedules
-      }
       {/* Header Banner */}
       <ScheduleWelcome
         activeTag={activeTag}
@@ -147,37 +189,42 @@ export function MySchedule() {
         viewMode={viewMode}
         onChangeViewMode={setViewMode}
         currentRangeText={currentRangeText}
-        onPrev={() => setWeekOffset((prev) => prev - 1)}
-        onNext={() => setWeekOffset((prev) => prev + 1)}
+        onPrev={handlePrev}
+        onNext={handleNext}
         onOpenNewTaskModal={() => setIsModalOpen(true)}
-        onSyncCalendar={handleSyncCalendar}
-        isSyncing={isSyncing}
       />
 
       {/* Calendar View Mode */}
       {viewMode === "week" && (
         <ScheduleWeekGrid
           items={items}
+          currentDate={currentDate}
           onToggleStatus={handleToggleStatus}
           onDeleteItem={handleDeleteItem}
+          onEditItem={(item) => setEditingItem(item)}
         />
       )}
 
       {viewMode === "day" && (
         <ScheduleDayView
           items={items}
+          currentDate={currentDate}
           onToggleStatus={handleToggleStatus}
           onDeleteItem={handleDeleteItem}
+          onEditItem={(item) => setEditingItem(item)}
         />
       )}
 
-      {viewMode === "month" && <ScheduleMonthView items={items} />}
+      {viewMode === "month" && (
+        <ScheduleMonthView items={items} currentDate={currentDate} />
+      )}
 
       {/* Full Task List & Sprints Section */}
       <ScheduleTaskList
         items={items}
         onToggleStatus={handleToggleStatus}
         onDeleteItem={handleDeleteItem}
+        onEditItem={(item) => setEditingItem(item)}
         onOpenNewTaskModal={() => setIsModalOpen(true)}
       />
 
@@ -186,6 +233,14 @@ export function MySchedule() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onCreate={handleCreateItem}
+      />
+
+      {/* Edit Event Modal */}
+      <EditEventModal
+        isOpen={!!editingItem}
+        item={editingItem}
+        onClose={() => setEditingItem(null)}
+        onUpdate={handleUpdateItem}
       />
     </div>
   );

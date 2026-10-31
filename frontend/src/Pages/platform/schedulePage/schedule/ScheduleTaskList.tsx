@@ -4,7 +4,8 @@ import type { ScheduleItem } from "../../../../api/platform/api";
 interface ScheduleTaskListProps {
   items: ScheduleItem[];
   onToggleStatus: (item: ScheduleItem) => void;
-  onDeleteItem: (id: number) => void;
+  onDeleteItem: (id: string | number) => void;
+  onEditItem?: (item: ScheduleItem) => void;
   onOpenNewTaskModal: () => void;
 }
 
@@ -12,6 +13,7 @@ export function ScheduleTaskList({
   items,
   onToggleStatus,
   onDeleteItem,
+  onEditItem,
   onOpenNewTaskModal,
 }: ScheduleTaskListProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -197,6 +199,16 @@ export function ScheduleTaskList({
                       {item.duration}
                     </span>
                   </div>
+
+                  {onEditItem && (
+                    <button
+                      onClick={() => onEditItem(item)}
+                      title="Edit task"
+                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-sm">edit</span>
+                    </button>
+                  )}
 
                   <button
                     onClick={() => onDeleteItem(item.id)}

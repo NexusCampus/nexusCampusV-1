@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ScheduleAPI, SEED_SCHEDULE_ITEMS, type ScheduleItem as ScheduleItemType } from "../../../../../api/platform/api";
+import { ScheduleAPI, type ScheduleItem as ScheduleItemType } from "../../../../../api/platform/api";
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const startTime = item.start_time || item.startTime || "10:00 AM";
@@ -84,7 +84,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
 }
 
 export function Scheduler() {
-    const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>(SEED_SCHEDULE_ITEMS);
+    const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>([]);
     const [viewMode, setViewMode] = useState<'all' | 'day' | 'week'>('all');
 
     useEffect(() => {

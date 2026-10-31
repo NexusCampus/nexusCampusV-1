@@ -14,7 +14,7 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
   const [duration, setDuration] = useState("60 Mins");
   const [tag, setTag] = useState("rust");
   const [status, setStatus] = useState("upcoming");
-  const [date] = useState("2026-10-12");
+  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -86,7 +86,18 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block font-label-md text-label-md text-text-muted mb-1">
+                Date
+              </label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+              />
+            </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
                 Start Time

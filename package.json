@@ -21,5 +21,8 @@
   "bugs": {
     "url": "https://github.com/HJB-2000/my_nexusCampusV-1/issues"
   },
-  "homepage": "https://github.com/HJB-2000/my_nexusCampusV-1#readme"
+  "homepage": "https://github.com/HJB-2000/my_nexusCampusV-1#readme",
+  "dependencies": {
+    "@prisma/client": "^7.10.1"
+  }
 }
