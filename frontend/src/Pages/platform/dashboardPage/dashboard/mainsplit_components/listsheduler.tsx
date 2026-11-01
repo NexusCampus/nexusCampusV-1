@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { ScheduleAPI, type ScheduleItem as ScheduleItemType } from "../../../../../api/platform/api";
+import { startOfWeek, endOfWeek } from 'date-fns'
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const startTime = item.start_time || item.startTime || "10:00 AM";
@@ -56,7 +57,9 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                     </p>
                 </div>
             </div>
-
+            <div className="flex items-start gap-space-md min-w-0">
+                    <p>{item.date.split('T')[0]}</p>
+            </div>
             {(item.status === "now" || item.status === "active") ? (
                 <div className="relative z-10 flex items-center gap-2 shrink-0">
                     <button
@@ -113,7 +116,14 @@ export function Scheduler() {
 
     const filteredList = scheduleList.filter((item) => {
         if (viewMode === 'day') {
-            return item.status === 'now' || item.status === 'active' || item.status === 'finished';
+            return item.date.split('T')[0] === new Date().toISOString().split('T')[0];
+        }
+        else if(viewMode === 'week')
+        {
+            const firstday = startOfWeek(new Date());
+            const lastday = endOfWeek(new Date());
+            return item.date.split('T')[0] >= firstday.toISOString().split('T')[0] 
+            && item.date.split('T')[0] < lastday.toISOString().split('T')[0];
         }
         return true;
     });

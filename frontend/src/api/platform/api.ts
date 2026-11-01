@@ -1,5 +1,5 @@
 const API_BASE = 'http://localhost:5000/api';
-const SCHEDULE_API_URL = ((import.meta.env.VITE_SCHEDULE_API_URL as string | undefined) ?? 'http://localhost:3000/schedule').replace(/\/$/, '');
+const SCHEDULE_API_URL = "http://localhost:3000/schedule";
 
 // Seed data types matching nexus_backend/prisma/seed.ts and schema.prisma
 export interface SeedUser {

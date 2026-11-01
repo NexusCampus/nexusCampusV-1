@@ -65,15 +65,15 @@ export function MySchedule() {
       item.status === "upcoming"
         ? "now"
         : item.status === "now"
-        ? "finished"
-        : "upcoming";
+          ? "finished"
+          : "upcoming";
 
     const nextBadge =
       nextStatus === "finished"
         ? "Finished"
         : nextStatus === "now"
-        ? "In Progress"
-        : "Upcoming";
+          ? "In Progress"
+          : "Upcoming";
 
     // Optimistic update
     setItems((prev) =>
@@ -96,13 +96,16 @@ export function MySchedule() {
   };
 
   const handleDeleteItem = async (id: string | number) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
-    try {
-      await ScheduleAPI.delete(id);
-      showToast("Event removed from schedule");
-    } catch (err) {
-      console.error(err);
-      showToast("Failed to remove task");
+    const result = confirm("are you sure you want to delete this item");
+    if (result) {
+      setItems((prev) => prev.filter((i) => i.id !== id));
+      try {
+        await ScheduleAPI.delete(id);
+        showToast("Event removed from schedule");
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to remove task");
+      }
     }
   };
 
