@@ -119,7 +119,7 @@ export function ScheduleWeekGrid({
                   No tasks
                 </div>
               ) : (
-                dayItems.map((item) => {
+                dayItems.slice(-5).reverse().map((item) => {
                   const isNow = item.status === "now";
                   const isFinished = item.status === "finished";
 

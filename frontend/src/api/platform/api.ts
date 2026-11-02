@@ -360,7 +360,11 @@ export const ScheduleAPI = {
       }),
     });
     if (!res.ok) {
-      throw new Error(`Failed to save task: ${res.statusText}`);
+      // Attach response body to the error so the UI can read conflict details
+      const body = await res.json().catch(() => ({}));
+      const err = new Error(`Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
+      err.responseBody = body;
+      throw err;
     }
     return await res.json();
   },

@@ -43,6 +43,10 @@ export function MySchedule() {
       showToast(`Added event: "${created.title}"`);
     } catch (err) {
       console.error(err);
+      // If the error carries conflict info (409), re-throw so the modal can show it
+      if (err instanceof Error && (err as Error & { responseBody?: unknown }).responseBody) {
+        throw err;
+      }
       showToast("Failed to create task");
     }
   };
