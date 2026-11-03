@@ -59,7 +59,7 @@ export function DetailsEventModal({
             <p
               className="font-label-md mb-1"
             >
-              {item.date.split('T')[0]}
+              {item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}
             </p>
           </div>
           <div>

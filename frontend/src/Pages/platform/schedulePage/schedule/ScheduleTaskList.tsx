@@ -192,7 +192,7 @@ export function ScheduleTaskList({
                       {item.start_time}
                     </span>
                     <span className="font-code-sm text-code-sm text-text-muted">
-                      {item.date.split('T')[0]}
+                      {item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}
                     </span>
                   </div>
 

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { ScheduleAPI, type ScheduleItem as ScheduleItemType } from "../../../../../api/platform/api";
-import { startOfWeek, endOfWeek } from 'date-fns'
+import { startOfWeek, addWeeks } from 'date-fns'
 
 function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
     const startTime = item.start_time || item.startTime || "10:00 AM";
@@ -58,7 +58,7 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
                 </div>
             </div>
             <div className="flex items-start gap-space-md min-w-0">
-                    <p>{item.date.split('T')[0]}</p>
+                    <p>{item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}</p>
             </div>
             {(item.status === "now" || item.status === "active") ? (
                 <div className="relative z-10 flex items-center gap-2 shrink-0">
@@ -88,18 +88,19 @@ function ScheduleItemRow({ item }: { item: ScheduleItemType }) {
 
 export function Scheduler() {
     const [scheduleList, setScheduleList] = useState<ScheduleItemType[]>([]);
+    const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'all' | 'day' | 'week'>('all');
 
     useEffect(() => {
         let isMounted = true;
         ScheduleAPI.getAll()
             .then((data) => {
-                if (isMounted && data && data.length > 0) {
+                if (isMounted) {
                     setScheduleList(data);
                 }
             })
-            .catch(() => {
-                // Keep seed data on error
+            .catch((err: unknown) => {
+                if (isMounted) setError(err instanceof Error ? err.message : "Could not load your schedule.");
             });
         return () => {
             isMounted = false;
@@ -116,14 +117,16 @@ export function Scheduler() {
 
     const filteredList = scheduleList.filter((item) => {
         if (viewMode === 'day') {
+            if (!item.date) return false;
             return item.date.split('T')[0] === new Date().toISOString().split('T')[0];
         }
         else if(viewMode === 'week')
         {
-            const firstday = startOfWeek(new Date());
-            const lastday = endOfWeek(new Date());
-            return item.date.split('T')[0] >= firstday.toISOString().split('T')[0] 
-            && item.date.split('T')[0] < lastday.toISOString().split('T')[0];
+            if (!item.date) return false;
+            const firstday = startOfWeek(new Date(), { weekStartsOn: 1 });
+            const lastday = addWeeks(firstday, 1);
+            const itemDate = new Date(item.date);
+            return itemDate >= firstday && itemDate < lastday;
         }
         return true;
     });
@@ -181,6 +184,8 @@ export function Scheduler() {
             </div>
 
             <div className="flex flex-col gap-space-sm">
+                {error && <p role="alert" className="text-error">{error}</p>}
+                {!error && filteredList.length === 0 && <p className="text-text-muted">No scheduled tasks yet.</p>}
                 {filteredList.map((item) => (
                     <ScheduleItemRow key={item.id} item={item} />
                 ))}

@@ -14,6 +14,7 @@ import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom.js
 import AuthPage from './Pages/auth/AuthPage';
 // import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
 import { AuthProvider } from './context/auth/AuthContext';
+import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
 
 const router = createBrowserRouter([
   {
@@ -25,7 +26,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/auth', element: <AuthPage /> },
       {
-        // element: <ProtectedRoute />, // commented so you can access to the dashboard 
+        element: <ProtectedRoute />,
         children: [
           {
             element: <DashboardLayout />,
