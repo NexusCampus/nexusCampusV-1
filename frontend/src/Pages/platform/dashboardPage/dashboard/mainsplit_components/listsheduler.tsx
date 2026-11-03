@@ -118,15 +118,19 @@ export function Scheduler() {
     const filteredList = scheduleList.filter((item) => {
         if (viewMode === 'day') {
             if (!item.date) return false;
-            return item.date.split('T')[0] === new Date().toISOString().split('T')[0];
+            const today = new Date();
+            const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            return item.date.split('T')[0] === todayKey;
         }
         else if(viewMode === 'week')
         {
             if (!item.date) return false;
             const firstday = startOfWeek(new Date(), { weekStartsOn: 1 });
             const lastday = addWeeks(firstday, 1);
-            const itemDate = new Date(item.date);
-            return itemDate >= firstday && itemDate < lastday;
+            const itemKey = item.date.split('T')[0];
+            const firstKey = `${firstday.getFullYear()}-${String(firstday.getMonth() + 1).padStart(2, '0')}-${String(firstday.getDate()).padStart(2, '0')}`;
+            const lastKey = `${lastday.getFullYear()}-${String(lastday.getMonth() + 1).padStart(2, '0')}-${String(lastday.getDate()).padStart(2, '0')}`;
+            return itemKey >= firstKey && itemKey < lastKey;
         }
         return true;
     });

@@ -8,20 +8,11 @@ interface ScheduleDayViewProps {
   onEditItem?: (item: ScheduleItem) => void;
 }
 
-const HOURS = [
-  "08:00 AM",
-  "09:00 AM",
-  "10:00 AM",
-  "11:00 AM",
-  "12:00 PM",
-  "01:00 PM",
-  "02:00 PM",
-  "03:00 PM",
-  "04:00 PM",
-  "05:00 PM",
-  "06:00 PM",
-  "07:00 PM",
-];
+const HOURS = Array.from({ length: 24 }, (_, hour) => {
+  const period = hour < 12 ? "AM" : "PM";
+  const hour12 = hour % 12 || 12;
+  return `${String(hour12).padStart(2, "0")}:00 ${period}`;
+});
 
 export function ScheduleDayView({
   items,
@@ -37,7 +28,7 @@ export function ScheduleDayView({
     year: "numeric",
   });
 
-  const currentDateIso = currentDate.toISOString().split("T")[0];
+  const currentDateIso = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
   const dayItems = items.filter((item) => {
     if (!item.date) return false;
     const itemDateStr = item.date.includes("T")
@@ -73,19 +64,17 @@ export function ScheduleDayView({
 
       <div className="space-y-4">
         {HOURS.map((hour) => {
-          const hourNum = parseInt(hour.slice(0, 2), 10);
-          const isPm = hour.includes("PM");
+          const [hourPart, period] = hour.split(" ");
+          const hourNum = Number(hourPart.slice(0, 2)) % 12 + (period === "PM" ? 12 : 0);
 
           const matchedItems = dayItems.filter((i) => {
-            const timeStr = (i.start_time || i.startTime || "").trim().toLowerCase();
-            if (!timeStr) return false;
-            if (timeStr.includes(hour.toLowerCase())) return true;
-            // Also check 1-digit hour like "9:00" vs "09:00"
-            const hourWithoutZero = hourNum.toString();
-            return (
-              timeStr.startsWith(`${hourWithoutZero}:`) &&
-              (isPm ? timeStr.includes("pm") : !timeStr.includes("pm") || timeStr.includes("am"))
-            );
+            const time = (i.start_time || i.startTime || "").trim().toUpperCase();
+            const match = time.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/);
+            if (!match) return false;
+            let h = Number(match[1]);
+            if (match[3] === "AM" && h === 12) h = 0;
+            if (match[3] === "PM" && h !== 12) h += 12;
+            return h === hourNum;
           });
 
           return (

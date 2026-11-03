@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ScheduleWelcome } from "./schedule/welcome";
 import { ScheduleWeekGrid } from "./schedule/ScheduleWeekGrid";
 import { ScheduleDayView } from "./schedule/ScheduleDayView";
@@ -18,13 +18,18 @@ export function MySchedule() {
   const [editingItem, setEditingItem] = useState<ScheduleItem | null>(null);
   const [showItem, setShowItem] = useState<ScheduleItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const loadRequestId = useRef(0);
 
   const loadItems = async (tag: string) => {
+    const requestId = ++loadRequestId.current;
     try {
+      setLoadError(null);
       const data = await ScheduleAPI.getAll(tag);
-      setItems(data);
+      if (requestId === loadRequestId.current) setItems(data);
     } catch (err) {
       console.error("Failed to load schedule items", err);
+      if (requestId === loadRequestId.current) setLoadError(err instanceof Error ? err.message : "Could not load your schedule.");
     }
   };
 
@@ -41,28 +46,23 @@ export function MySchedule() {
   const handleCreateItem = async (newItem: Partial<ScheduleItem>) => {
     try {
       const created = await ScheduleAPI.create(newItem);
-      setItems((prev) => [created, ...prev]);
+      if (activeTag === 'all' || created.tag === activeTag) setItems((prev) => [created, ...prev]);
       showToast(`Added event: "${created.title}"`);
     } catch (err) {
       console.error(err);
       // If the error carries conflict info (409), re-throw so the modal can show it
-      if (err instanceof Error && (err as Error & { responseBody?: unknown }).responseBody) {
-        throw err;
-      }
-      showToast("Failed to create task");
+      throw err;
     }
   };
 
   const handleUpdateItem = async (id: string | number, updated: Partial<ScheduleItem>) => {
     try {
       const res = await ScheduleAPI.update(id, updated);
-      setItems((prev) =>
-        prev.map((i) => (i.id === id ? { ...i, ...res } : i))
-      );
+      setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...res } : i)).filter((i) => activeTag === 'all' || (i.id !== id || i.tag === activeTag)));
       showToast(`Updated event: "${res.title || updated.title}"`);
     } catch (err) {
       console.error("Failed to update item", err);
-      showToast("Failed to update task");
+      throw err;
     }
   };
 
@@ -81,32 +81,25 @@ export function MySchedule() {
           ? "In Progress"
           : "Upcoming";
 
-    // Optimistic update
-    setItems((prev) =>
-      prev.map((i) =>
-        i.id === item.id
-          ? { ...i, status: nextStatus, badge_label: nextBadge }
-          : i
-      )
-    );
-
     try {
-      await ScheduleAPI.update(item.id, {
+      const updated = await ScheduleAPI.update(item.id, {
         status: nextStatus,
         badge_label: nextBadge,
       });
+      setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, ...updated } : i));
       showToast(`Updated status to ${nextBadge}`);
     } catch (err) {
       console.error(err);
+      showToast("Failed to update task status");
     }
   };
 
   const handleDeleteItem = async (id: string | number) => {
     const result = confirm("are you sure you want to delete this item");
     if (result) {
-      setItems((prev) => prev.filter((i) => i.id !== id));
       try {
-        await ScheduleAPI.delete(id);
+      await ScheduleAPI.delete(id);
+        setItems((prev) => prev.filter((i) => i.id !== id));
         showToast("Event removed from schedule");
       } catch (err) {
         console.error(err);
@@ -134,6 +127,7 @@ export function MySchedule() {
       } else if (viewMode === "week") {
         next.setDate(next.getDate() - 7);
       } else {
+        next.setDate(1);
         next.setMonth(next.getMonth() - 1);
       }
       return next;
@@ -148,6 +142,7 @@ export function MySchedule() {
       } else if (viewMode === "week") {
         next.setDate(next.getDate() + 7);
       } else {
+        next.setDate(1);
         next.setMonth(next.getMonth() + 1);
       }
       return next;
@@ -213,6 +208,7 @@ export function MySchedule() {
         onNext={handleNext}
         onOpenNewTaskModal={() => setIsModalOpen(true)}
       />
+      {loadError && <p role="alert" className="rounded-lg bg-error/10 p-3 text-error">{loadError}</p>}
 
       {/* Calendar View Mode */}
       {viewMode === "week" && (

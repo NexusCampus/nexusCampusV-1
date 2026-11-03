@@ -9,6 +9,7 @@ interface ScheduleWeekGridProps {
 }
 
 function getWeekDays(baseDate: Date) {
+  const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   const current = new Date(baseDate);
   const day = current.getDay();
   const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
@@ -16,13 +17,13 @@ function getWeekDays(baseDate: Date) {
   monday.setDate(diffToMonday);
 
   const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = dateKey(new Date());
   const days = [];
 
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
-    const isoDate = d.toISOString().split("T")[0];
+    const isoDate = dateKey(d);
     days.push({
       key: dayNames[i],
       dateNum: d.getDate().toString(),

@@ -4,6 +4,7 @@ import type { ScheduleItem } from "../../../../api/platform/api";
 interface ConflictInfo {
   message: string;
   nextAvailableTime: string;
+  nextAvailableDate?: string;
   conflictsWith: string;
 }
 
@@ -29,6 +30,7 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
   const applyNextAvailable = () => {
     if (conflict?.nextAvailableTime) {
       setStartTime(conflict.nextAvailableTime);
+      if (conflict.nextAvailableDate) setDate(conflict.nextAvailableDate);
       setConflict(null);
     }
   };
@@ -58,13 +60,14 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
         try {
           // The API throws with message like "Failed to save task: Conflict"
           // but the actual 409 body has conflict details — re-fetch it
-          const raw = (err as { responseBody?: unknown }).responseBody;
+      const raw = (err as { responseBody?: unknown }).responseBody;
           if (raw && typeof raw === "object") {
-            const body = raw as { message?: string; nextAvailableTime?: string; conflictsWith?: string };
+            const body = raw as { message?: string; nextAvailableTime?: string; nextAvailableDate?: string; conflictsWith?: string };
             if (body.nextAvailableTime) {
               setConflict({
                 message: body.message || "Time slot is already taken.",
                 nextAvailableTime: body.nextAvailableTime,
+                nextAvailableDate: body.nextAvailableDate,
                 conflictsWith: body.conflictsWith || "another task",
               });
               return;

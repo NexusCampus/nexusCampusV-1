@@ -1,5 +1,5 @@
 const API_BASE = 'http://localhost:5000/api';
-const SCHEDULE_API_URL = "http://localhost:3000/schedule";
+const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
 // Seed data types matching nexus_backend/prisma/seed.ts and schema.prisma
 export interface SeedUser {
@@ -321,31 +321,30 @@ export const ScheduleAPI = {
     const qs = query.toString() ? `?${query.toString()}` : '';
 
     try {
-      const res = await fetch(`${SCHEDULE_API_URL}${qs}`);
-      if (res.ok) {
-        const data = (await res.json()) as ScheduleItem[];
-        if (Array.isArray(data)) {
-          return data.filter((item) => {
-            if (tag && tag !== 'all' && item.tag !== tag) return false;
-            if (status && status !== 'all' && item.status !== status) return false;
-            return true;
-          });
-        }
-      }
+      const res = await fetch(`${SCHEDULE_API_URL}${qs}`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`Could not load schedule (${res.status}).`);
+      const data = (await res.json()) as ScheduleItem[];
+      if (!Array.isArray(data)) throw new Error('The schedule service returned an invalid response.');
+      return data.filter((item) => {
+        if (tag && tag !== 'all' && item.tag !== tag) return false;
+        if (status && status !== 'all' && item.status !== status) return false;
+        return true;
+      });
     } catch (err) {
       console.error('Failed to fetch schedule from hassan-service:', err);
+      throw err instanceof Error ? err : new Error('Could not reach the schedule service.');
     }
-    return [];
   },
 
   create: async (item: Partial<ScheduleItem>): Promise<ScheduleItem> => {
     const itemDate = item.date
-      ? (item.date.includes('T') ? item.date : new Date(item.date).toISOString())
+      ? (item.date.includes('T') ? item.date : `${item.date}T00:00:00.000Z`)
       : new Date().toISOString();
 
-    const res = await fetch(`${SCHEDULE_API_URL}`, {
+      const res = await fetch(`${SCHEDULE_API_URL}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
         name: item.title || item.name || 'New Task',
         title: item.title || item.name || 'New Task',
@@ -370,9 +369,10 @@ export const ScheduleAPI = {
   },
 
   update: async (id: string | number, item: Partial<ScheduleItem>): Promise<ScheduleItem> => {
-    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
+      const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({
         name: item.title || item.name,
         title: item.title || item.name,
@@ -381,7 +381,7 @@ export const ScheduleAPI = {
         duration: item.duration,
         status: item.status,
         tag: item.tag,
-        date: item.date ? (item.date.includes('T') ? item.date : new Date(item.date).toISOString()) : undefined,
+        date: item.date ? (item.date.includes('T') ? item.date : `${item.date}T00:00:00.000Z`) : undefined,
         badgeLabel: item.badge_label || item.badgeLabel,
       }),
     });
@@ -392,7 +392,7 @@ export const ScheduleAPI = {
   },
 
   delete: async (id: string | number): Promise<{ success: boolean }> => {
-    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, { method: 'DELETE' });
+    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, { method: 'DELETE', credentials: 'include' });
     if (!res.ok) {
       throw new Error(`Failed to delete task: ${res.statusText}`);
     }

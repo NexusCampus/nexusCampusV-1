@@ -22,6 +22,7 @@ export function EditEventModal({
   const [status, setStatus] = useState("upcoming");
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     if (item) {
@@ -46,6 +47,7 @@ export function EditEventModal({
     if (!title.trim()) return;
 
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
       await onUpdate(item.id, {
         title,
@@ -59,6 +61,8 @@ export function EditEventModal({
         date,
       });
       onClose();
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Could not update this task.");
     } finally {
       setIsSubmitting(false);
     }
@@ -81,6 +85,7 @@ export function EditEventModal({
         </div>
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {submitError && <p role="alert" className="text-error">{submitError}</p>}
           <div>
             <label className="block font-label-md text-label-md text-text-muted mb-1">
               Event Title *

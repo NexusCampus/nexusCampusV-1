@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsDateString,
+  IsIn,
 } from 'class-validator';
 
 export class CreateScheduleDto {
@@ -39,7 +40,7 @@ export class CreateScheduleDto {
   @IsOptional()
   tag?: string;
 
-  @IsString()
   @IsOptional()
+  @IsIn(['upcoming', 'now', 'finished'])
   status?: string;
 }

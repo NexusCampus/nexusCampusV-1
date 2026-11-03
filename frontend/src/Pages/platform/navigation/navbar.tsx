@@ -22,11 +22,8 @@ const SearchBar = () => (
 const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl: string | null; role: string } }) => (
     <div className="flex items-center gap-space-sm pl-space-xs">
         <div className="relative">
-            <img
-                alt="Profile"
-                className="w-8 h-8 rounded-full object-cover"
-                src={userProf.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(userProf.username)}`}
-            />
+            {userProf.avatarUrl ? <img alt="Profile" className="w-8 h-8 rounded-full object-cover" src={userProf.avatarUrl} /> :
+                <span aria-label={userProf.username} className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-semibold">{userProf.username.slice(0,1).toUpperCase()}</span>}
         </div>
         <div className="hidden md:flex flex-col">
             <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username}</span>
