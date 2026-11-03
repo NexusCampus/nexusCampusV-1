@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { CreateScheduleDto } from './dto/create-schedule.dto.js';
 import { UpdateScheduleDto } from './dto/update-schedule.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { BadRequestException } from '@nestjs/common';
 
 /** Parse a time string like "10:00 AM" or "14:30" into total minutes since midnight. */
 function parseTimeToMinutes(timeStr: string): number | null {
@@ -53,11 +54,11 @@ function minutesToTimeStr(mins: number): string {
 
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async create(createScheduleDto: CreateScheduleDto) {
     const taskName = createScheduleDto.name || createScheduleDto.title || 'Untitled Task';
-    
+
     let taskDate: Date;
     try {
       taskDate = new Date(createScheduleDto.date);
@@ -67,10 +68,27 @@ export class ScheduleService {
     } catch {
       taskDate = new Date();
     }
+    // ----create with old time-----
+    const now_date = new Date();
+    const now_time = parseTimeToMinutes(now_date.toISOString().split('T')[1]);
+    const now_day = now_date.toISOString().split('T')[0];
+    console.log("now_day " + now_date.toISOString().split('T')[0]);
+    console.log("now_day_db " + createScheduleDto.date.split('T')[0]);
+    if (now_date.toISOString().split('T')[0] > createScheduleDto.date.split('T')[0])
+      console.log("this is true");
+    // console.log("now_time " + now_time);
+    // console.log("now_time_db " + createScheduleDto.startTime+":00");
+    if (now_date.toISOString().split('T')[0] > createScheduleDto.date.split('T')[0]) {
+      throw new ConflictException({
+        message: `Time slot ${createScheduleDto.startTime} conflicts with an existing task starting at.`,
+      });
+    }
+
+    //------------------------------
 
     // ── Time-conflict detection ───────────────────────────────────────────────
     const newStart = parseTimeToMinutes(createScheduleDto.startTime);
-    const newDur   = parseDurationToMinutes(createScheduleDto.duration);
+    const newDur = parseDurationToMinutes(createScheduleDto.duration);
 
     if (newStart !== null && newDur !== null) {
       const newEnd = newStart + newDur;
@@ -92,7 +110,7 @@ export class ScheduleService {
       // Check for overlaps
       for (const existing of sameDayTasks) {
         const exStart = parseTimeToMinutes(existing.startTime);
-        const exDur   = parseDurationToMinutes(existing.duration);
+        const exDur = parseDurationToMinutes(existing.duration);
         if (exStart === null || exDur === null) continue;
         const exEnd = exStart + exDur;
 
@@ -102,7 +120,7 @@ export class ScheduleService {
           let nextFreeMinute = exEnd;
           for (const t of sameDayTasks) {
             const tStart = parseTimeToMinutes(t.startTime);
-            const tDur   = parseDurationToMinutes(t.duration);
+            const tDur = parseDurationToMinutes(t.duration);
             if (tStart === null || tDur === null) continue;
             const tEnd = tStart + tDur;
             if (tStart < nextFreeMinute + newDur && tEnd > nextFreeMinute) {
@@ -121,6 +139,7 @@ export class ScheduleService {
       }
     }
     // ─────────────────────────────────────────────────────────────────────────
+
 
     const schedule = await this.prisma.schedule.create({
       data: {
@@ -143,8 +162,8 @@ export class ScheduleService {
         createScheduleDto.status === 'finished'
           ? 'Finished'
           : createScheduleDto.status === 'now'
-          ? 'In Progress'
-          : 'Upcoming',
+            ? 'In Progress'
+            : 'Upcoming',
     };
   }
 
@@ -210,8 +229,8 @@ export class ScheduleService {
           updateScheduleDto.status === 'finished'
             ? 'Finished'
             : updateScheduleDto.status === 'now'
-            ? 'In Progress'
-            : 'Upcoming',
+              ? 'In Progress'
+              : 'Upcoming',
       };
     } catch (e: any) {
       if (e?.code === 'P2025') {
