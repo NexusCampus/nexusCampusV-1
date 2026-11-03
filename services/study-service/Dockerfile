@@ -1,26 +1,22 @@
-FROM node:24-bookworm-slim AS builder
+FROM node:24-bookworm-slim
 
 ARG SERVICE_NAME
+ARG SCHEMA_NAME=study
+
+RUN apt-get update -y \
+    && apt-get install -y --no-install-recommends openssl \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /usr/src/services/${SERVICE_NAME}
 
 COPY services/${SERVICE_NAME}/package*.json ./
-
 RUN npm install
+
+COPY prisma/schema/${SCHEMA_NAME} /usr/src/prisma/schema/${SCHEMA_NAME}
 
 COPY services/${SERVICE_NAME}/ ./
 
-RUN npx prisma generate --schema=./prisma/schema.prisma
-RUN npm run build
+# RUN npx prisma generate
 
-FROM node:24-bookworm-slim AS runner
-
-ARG SERVICE_NAME
-WORKDIR /usr/src/services/${SERVICE_NAME}
-
-ENV NODE_ENV=production
-
-COPY --from=builder /usr/src/services/${SERVICE_NAME}/node_modules ./node_modules
-COPY --from=builder /usr/src/services/${SERVICE_NAME}/dist ./dist
-COPY --from=builder /usr/src/services/${SERVICE_NAME}/package.json ./package.json
-
-CMD ["node", "dist/main"]
+EXPOSE 3000
+CMD ["npm", "run", "start:dev"]

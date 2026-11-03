@@ -71,11 +71,34 @@ CREATE TABLE "message" (
     "author_id" BIGINT NOT NULL,
     "content" TEXT NOT NULL,
     "embeds" JSONB,
-    "attachments" JSONB,
+    "reply_to_id" BIGINT,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "edited_at" TIMESTAMP(3),
 
     CONSTRAINT "message_pkey" PRIMARY KEY ("message_id")
+);
+
+-- CreateTable
+CREATE TABLE "reaction" (
+    "reaction_id" BIGSERIAL NOT NULL,
+    "message_id" BIGINT NOT NULL,
+    "user_id" BIGINT NOT NULL,
+    "emoji" TEXT NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "reaction_pkey" PRIMARY KEY ("reaction_id")
+);
+
+-- CreateTable
+CREATE TABLE "file" (
+    "file_id" BIGSERIAL NOT NULL,
+    "message_id" BIGINT NOT NULL,
+    "name" TEXT NOT NULL,
+    "size" INTEGER NOT NULL,
+    "type" TEXT NOT NULL,
+    "path" TEXT NOT NULL,
+
+    CONSTRAINT "file_pkey" PRIMARY KEY ("file_id")
 );
 
 -- CreateTable
@@ -101,7 +124,7 @@ CREATE TABLE "invite" (
 
 -- CreateTable
 CREATE TABLE "direct_channel" (
-    "channel_id" BIGSERIAL NOT NULL,
+    "channel_id" BIGINT NOT NULL DEFAULT nextval('chat.channel_channel_id_seq'::regclass),
     "user_a" BIGINT NOT NULL,
     "user_b" BIGINT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -141,6 +164,18 @@ CREATE INDEX "message_channel_id_message_id_idx" ON "message"("channel_id", "mes
 
 -- CreateIndex
 CREATE INDEX "message_dm_channel_id_message_id_idx" ON "message"("dm_channel_id", "message_id");
+
+-- CreateIndex
+CREATE INDEX "message_reply_to_id_idx" ON "message"("reply_to_id");
+
+-- CreateIndex
+CREATE INDEX "reaction_message_id_idx" ON "reaction"("message_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "reaction_message_id_user_id_emoji_key" ON "reaction"("message_id", "user_id", "emoji");
+
+-- CreateIndex
+CREATE INDEX "file_message_id_idx" ON "file"("message_id");
 
 -- CreateIndex
 CREATE INDEX "friendship_friend_id_idx" ON "friendship"("friend_id");
@@ -186,6 +221,18 @@ ALTER TABLE "message" ADD CONSTRAINT "message_dm_channel_id_fkey" FOREIGN KEY ("
 
 -- AddForeignKey
 ALTER TABLE "message" ADD CONSTRAINT "message_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "user"("user_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "message" ADD CONSTRAINT "message_reply_to_id_fkey" FOREIGN KEY ("reply_to_id") REFERENCES "message"("message_id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reaction" ADD CONSTRAINT "reaction_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "message"("message_id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "reaction" ADD CONSTRAINT "reaction_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "file" ADD CONSTRAINT "file_message_id_fkey" FOREIGN KEY ("message_id") REFERENCES "message"("message_id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "friendship" ADD CONSTRAINT "friendship_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "user"("user_id") ON DELETE CASCADE ON UPDATE CASCADE;

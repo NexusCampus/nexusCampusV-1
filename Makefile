@@ -3,6 +3,9 @@ all: build up
 build:
 	docker compose build
 
+db:
+	docker compose up postgres -d
+
 up:
 	docker compose up -d
 

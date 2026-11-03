@@ -6,7 +6,7 @@ RUN cd services/hassan-service && npm ci
 
 COPY prisma ./prisma
 COPY services/hassan-service ./services/hassan-service
-RUN SERVICE=schedule SCHEDULE_MIGRATE_URL=postgresql://migrator:build@localhost:5432/build npx --prefix services/hassan-service prisma generate --config prisma/prisma.config.ts
+RUN SERVICE=schedule SCHEDULE_MIGRATE_URL=postgresql://migrator:build@localhost:5432/build npx --yes prisma@7.10.1 generate --config prisma/prisma.config.ts
 RUN cd services/hassan-service && npm run build
 
 FROM node:24-bookworm-slim AS runner

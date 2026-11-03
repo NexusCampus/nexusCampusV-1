@@ -76,13 +76,7 @@ export function NoteTakerPage() {
           <h1 className="text-sm font-bold text-white ml-2">AI NoteTaker Studio</h1>
         </div>
       </header>
-      {/* <div className="mx-5 mt-4 h-25 shrink-0 rounded-lg border border-dashed border-slate-700/80 bg-[repeating-linear-gradient(135deg,rgba(148,163,184,0.07)_0px,rgba(148,163,184,0.07)_8px,transparent_8px,transparent_16px)] flex items-center justify-center">
-        <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-slate-500">Placeholder</span>
-      </div> */}
       <div className="flex flex-1 min-h-0 overflow-hidden p-5 gap-4">
-        {/* <aside className="w-25 shrink-0 rounded-lg border border-dashed border-slate-700/80 bg-[repeating-linear-gradient(135deg,rgba(148,163,184,0.07)_0px,rgba(148,163,184,0.07)_8px,transparent_8px,transparent_16px)] flex items-center justify-center">
-          <span className="-rotate-90 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.25em] text-slate-500">Placeholder</span>
-        </aside> */}
         <aside className="w-80 shrink-0 flex flex-col gap-7 min-h-0">
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
             <NoteBrowser 

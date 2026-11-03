@@ -1,21 +1,18 @@
-// Database-ready placeholders. Keep this file free of demo records.
+// Emoji picker groups, and the user an avatar falls back to.
+export const emojiGroups = {
+  Smileys: ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '😉', '😊', '😇', '🥰', '😍', '🤩', '😘', '😋', '😜', '🤪', '😎', '🤓', '🧐', '🤔', '🤨', '😐', '😴', '🥱', '😮', '😲', '😳', '🥺', '😢', '😭', '😤', '😡', '🤯', '😱', '🤗', '🫡', '🙃'],
+  Gestures: ['👍', '👎', '👏', '🙌', '🙏', '🤝', '👋', '✌️', '🤞', '👌', '🤙', '💪', '👀', '🫶', '☝️', '👉'],
+  Hearts: ['❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '💔', '💯', '✨', '🔥', '⭐', '🌟', '💫', '🎉'],
+  Study: ['📚', '📖', '✏️', '📝', '💻', '🖥️', '⌨️', '🧠', '💡', '🔍', '📌', '📎', '✅', '❌', '⚠️', '🚀', '🐛', '🔧', '⚙️', '🔒', '☕', '⏰', '📅', '🏆'],
+  Fun: ['🍕', '🍔', '🍩', '🍪', '🎮', '🎧', '🎵', '🌙', '☀️', '🌈', '🐱', '🐶', '🦊', '🐼', '🌱', '🌍'],
+};
+
 export const placeholderUser = {
   id: null,
-  username: 'Your name',
-  roleTitle: 'Role placeholder',
-  userTag: '0000',
-  status: 'offline',
-  currentActivity: 'Waiting for profile data',
+  username: 'Guest',
+  name: 'Guest',
   avatarUrl: null,
+  status: 'online',
+  roleTitle: 'Community member',
+  currentActivity: 'Ready to connect',
 };
-
-export const placeholderData = {
-  collectives: [],
-  rooms: [],
-  members: [],
-  messages: [],
-  directMessages: [],
-  contacts: [],
-};
-
-export const emojis = ['😀', '😂', '🙂', '😉', '😍', '🤔', '😅', '😭', '😎', '🥳', '🤯', '😴', '👍', '👎', '👏', '🙌', '🙏', '💪', '👀', '🤝', '❤️', '🔥', '🎉', '✨', '💯', '✅', '❌', '⚠️', '🚀', '💡', '📌', '📎', '🧪', '🔒', '☕', '🍕', '🎧', '📚'];

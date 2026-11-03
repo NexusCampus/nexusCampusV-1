@@ -1,0 +1,1 @@
+(cd .. && make db && sleep 3 && ./shared/database/auto_migration.sh && make all)

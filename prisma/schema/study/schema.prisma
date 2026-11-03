@@ -1,12 +1,13 @@
 datasource db {
   provider = "postgresql"
+  schemas = ["study"]
 }
 
 generator client {
   provider            = "prisma-client"
   output              = "../../../services/study-service/src/generated/prisma"
-  moduleFormat        = "cjs"
-  importFileExtension = ""
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 model Folder {
@@ -24,6 +25,7 @@ model Folder {
   @@unique([userId, parentId, name])
   @@index([userId])
   @@index([parentId])
+  @@schema("study")
 }
 
 model Note {
@@ -42,6 +44,7 @@ model Note {
   @@index([userId])
   @@index([parentId])
   @@index([updatedAt])
+  @@schema("study")
 }
 
 model NoteLink {
@@ -55,4 +58,5 @@ model NoteLink {
 
   @@unique([sourceNoteId, targetNoteId])
   @@index([targetNoteId])
+  @@schema("study")
 }
