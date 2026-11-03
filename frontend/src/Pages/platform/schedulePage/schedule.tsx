@@ -6,6 +6,7 @@ import { ScheduleMonthView } from "./schedule/ScheduleMonthView";
 import { ScheduleTaskList } from "./schedule/ScheduleTaskList";
 import { NewEventModal } from "./schedule/NewEventModal";
 import { EditEventModal } from "./schedule/EditEventModal";
+import { DetailsEventModal } from "./schedule/detailsEventModal";
 import { ScheduleAPI, type ScheduleItem } from "../../../api/platform/api";
 
 export function MySchedule() {
@@ -15,6 +16,7 @@ export function MySchedule() {
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [editingItem, setEditingItem] = useState<ScheduleItem | null>(null);
+  const [showItem, setShowItem] = useState<ScheduleItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const loadItems = async (tag: string) => {
@@ -112,6 +114,17 @@ export function MySchedule() {
       }
     }
   };
+
+  // const handleShowDetail = async (id: string | number) => {
+  //   try {
+  //     const data = await ScheduleAPI.getAll();
+  //     const item = data.find((i) => i.id === id);
+  //     showToast("show details event " + item.title);
+  //   } catch (err) {
+  //     console.error(err);
+  //     showToast("Failed to remove task");
+  //   }
+  // };
 
   const handlePrev = () => {
     setCurrentDate((prev) => {
@@ -232,6 +245,7 @@ export function MySchedule() {
         onToggleStatus={handleToggleStatus}
         onDeleteItem={handleDeleteItem}
         onEditItem={(item) => setEditingItem(item)}
+        onShowDetail={(item) => setShowItem(item)}
         onOpenNewTaskModal={() => setIsModalOpen(true)}
       />
 
@@ -248,6 +262,13 @@ export function MySchedule() {
         item={editingItem}
         onClose={() => setEditingItem(null)}
         onUpdate={handleUpdateItem}
+      />
+
+      {/* show event Module */}
+      <DetailsEventModal
+        isOpen={!!showItem}
+        item={showItem}
+        onClose={() => setShowItem(null)}
       />
     </div>
   );

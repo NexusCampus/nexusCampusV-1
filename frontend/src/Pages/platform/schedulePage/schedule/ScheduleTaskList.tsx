@@ -6,6 +6,7 @@ interface ScheduleTaskListProps {
   onToggleStatus: (item: ScheduleItem) => void;
   onDeleteItem: (id: string | number) => void;
   onEditItem?: (item: ScheduleItem) => void;
+  onShowDetail?: (item: ScheduleItem) => void;
   onOpenNewTaskModal: () => void;
 }
 
@@ -14,6 +15,7 @@ export function ScheduleTaskList({
   onToggleStatus,
   onDeleteItem,
   onEditItem,
+  onShowDetail,
   onOpenNewTaskModal,
 }: ScheduleTaskListProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -211,6 +213,16 @@ export function ScheduleTaskList({
                   >
                     <span className="material-symbols-outlined text-sm">delete</span>
                   </button>
+
+                  {onShowDetail && (
+                    <button
+                      onClick={() => onShowDetail(item)}
+                      title="details"
+                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-sm">visibility</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );
