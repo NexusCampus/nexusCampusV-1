@@ -10,7 +10,7 @@ import type { OAuthProvider } from './OAuthButtons';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 // import { useAuth } from '../../../context/AuthContext';
 import TwoFactorVerifyForm from './TwoFactorVerifyForm';
-// import { useAuth } from '../../../context/auth/AuthContext';
+import { useAuth } from '../../../context/auth/AuthContext';
 
 type AuthCardProps = {
   activeTab: 'signin' | 'signup';
@@ -35,6 +35,7 @@ const errorMapping: Record<string, string> = {
 
 export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   const navigate = useNavigate();
+  const { refresh } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(searchParams.get('error'));
@@ -79,7 +80,12 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         return;
       }
 
-      // await refresh();
+      const user = await refresh();
+      if (!user) {
+        setError('Sign-in succeeded, but your session could not be loaded. Please try again.');
+        setLoading(false);
+        return;
+      }
       navigate('/');
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
@@ -142,8 +148,13 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
         {isTwoFactorRequired ? (
           <TwoFactorVerifyForm
             onSuccess={async () => {
-              // await refresh();
-              navigate('/', { replace: true });
+              const user = await refresh();
+              if (user) {
+                navigate('/', { replace: true });
+              } else {
+                setIsTwoFactorRequired(false);
+                setError('Verification succeeded, but your session could not be loaded. Please sign in again.');
+              }
             }}
             onBack={() => setIsTwoFactorRequired(false)}
           />
