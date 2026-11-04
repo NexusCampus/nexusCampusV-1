@@ -5,11 +5,11 @@ q(){ docker compose -f "$ROOT/docker-compose.yml" --env-file "$ROOT/.env" exec -
      psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "$1"; }
 chk(){ [ "$(q "$2")" = "$3" ] && echo "PASS $1" || { echo "FAIL $1"; exit 1; }; }
 
-for r in chat:chat_user study:study_user fake:fake_service_user; do
+for r in chat:chat_user study:study_user fake:fake_service_user schedule:schedule_user; do
   s=${r%%:*}; u=${r##*:}
   chk "$u own schema usage"   "select has_schema_privilege('$u','$s','USAGE')" t
   chk "$u public no create"   "select has_schema_privilege('$u','public','CREATE')" f
-  for o in chat study fake; do
+  for o in chat study fake schedule; do
     [ "$o" = "$s" ] || chk "$u blocked from $o" "select has_schema_privilege('$u','$o','USAGE')" f
   done
 done
@@ -17,11 +17,11 @@ done
 # runtime: role sees only own tables
 rq(){ docker compose -f "$ROOT/docker-compose.yml" --env-file "$ROOT/.env" exec -T \
       -e PGPASSWORD="$2" postgres psql -h 127.0.0.1 -U "$1" -d "$POSTGRES_DB" -tAc "$3"; }
-for p in "chat:chat_user:$CHAT_DB_PASSWORD" "study:study_user:$STUDY_DB_PASSWORD"; do
+for p in "chat:chat_user:$CHAT_DB_PASSWORD" "study:study_user:$STUDY_DB_PASSWORD" "schedule:schedule_user:$SCHEDULE_DB_PASSWORD" "fake:fake_service_user:$FAKE_DB_PASSWORD"; do
   IFS=: read -r s u pw <<< "$p"
   own=$(rq "$u" "$pw" "select count(*) from information_schema.tables where table_schema='$s'")
   [ "$own" -gt 0 ] && echo "PASS $s sees own tables" || { echo "FAIL $s own tables"; exit 1; }
-  for o in chat study fake; do
+  for o in chat study fake schedule; do
     [ "$o" = "$s" ] && continue
     n=$(rq "$u" "$pw" "select count(*) from information_schema.tables where table_schema='$o'")
     [ "$n" = 0 ] && echo "PASS $s blind to $o" || { echo "FAIL $s sees $o"; exit 1; }

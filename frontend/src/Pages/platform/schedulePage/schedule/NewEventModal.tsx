@@ -1,6 +1,13 @@
 import React, { useState } from "react";
 import type { ScheduleItem } from "../../../../api/platform/api";
 
+interface ConflictInfo {
+  message: string;
+  nextAvailableTime: string;
+  nextAvailableDate?: string;
+  conflictsWith: string;
+}
+
 interface NewEventModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -14,16 +21,26 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
   const [duration, setDuration] = useState("60 Mins");
   const [tag, setTag] = useState("rust");
   const [status, setStatus] = useState("upcoming");
-  const [date] = useState("2026-10-12");
+  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [conflict, setConflict] = useState<ConflictInfo | null>(null);
 
   if (!isOpen) return null;
+
+  const applyNextAvailable = () => {
+    if (conflict?.nextAvailableTime) {
+      setStartTime(conflict.nextAvailableTime);
+      if (conflict.nextAvailableDate) setDate(conflict.nextAvailableDate);
+      setConflict(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
     setIsSubmitting(true);
+    setConflict(null);
     try {
       await onCreate({
         title,
@@ -37,6 +54,31 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
       setTitle("");
       setDescription("");
       onClose();
+    } catch (err: unknown) {
+      // Try to extract conflict info from the error response
+      if (err instanceof Error) {
+        try {
+          // The API throws with message like "Failed to save task: Conflict"
+          // but the actual 409 body has conflict details — re-fetch it
+      const raw = (err as { responseBody?: unknown }).responseBody;
+          if (raw && typeof raw === "object") {
+            const body = raw as { message?: string; nextAvailableTime?: string; nextAvailableDate?: string; conflictsWith?: string };
+            if (body.nextAvailableTime) {
+              setConflict({
+                message: body.message || "Time slot is already taken.",
+                nextAvailableTime: body.nextAvailableTime,
+                nextAvailableDate: body.nextAvailableDate,
+                conflictsWith: body.conflictsWith || "another task",
+              });
+              return;
+            }
+          }
+        } catch {
+          // ignore parse errors
+        }
+      }
+      // Re-throw so the parent toast can show the generic error
+      throw err;
     } finally {
       setIsSubmitting(false);
     }
@@ -86,7 +128,18 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block font-label-md text-label-md text-text-muted mb-1">
+                Date
+              </label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => { setDate(e.target.value); setConflict(null); }}
+                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+              />
+            </div>
             <div>
               <label className="block font-label-md text-label-md text-text-muted mb-1">
                 Start Time
@@ -94,9 +147,13 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
               <input
                 type="text"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => { setStartTime(e.target.value); setConflict(null); }}
                 placeholder="10:00 AM"
-                className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
+                className={`w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border focus:ring-1 outline-none font-code-sm text-code-sm transition-colors ${
+                  conflict
+                    ? "border-error/60 focus:border-error focus:ring-error/30"
+                    : "border-white/10 focus:border-primary"
+                }`}
               />
             </div>
             <div>
@@ -106,12 +163,43 @@ export function NewEventModal({ isOpen, onClose, onCreate }: NewEventModalProps)
               <input
                 type="text"
                 value={duration}
-                onChange={(e) => setDuration(e.target.value)}
+                onChange={(e) => { setDuration(e.target.value); setConflict(null); }}
                 placeholder="60 Mins"
                 className="w-full px-3 py-2 rounded-lg bg-bg-input text-on-surface border border-white/10 focus:border-primary outline-none font-code-sm text-code-sm"
               />
             </div>
           </div>
+
+          {/* Conflict warning banner */}
+          {conflict && (
+            <div className="rounded-xl border border-error/40 bg-error/10 p-3 flex flex-col gap-2 animate-fadeIn">
+              <div className="flex items-start gap-2">
+                <span className="material-symbols-outlined text-error text-base mt-0.5">schedule</span>
+                <div>
+                  <p className="font-label-md text-label-md text-error font-semibold">
+                    Time slot already taken
+                  </p>
+                  <p className="font-body-sm text-body-sm text-text-muted mt-0.5">
+                    Conflicts with <span className="text-text-main font-semibold">"{conflict.conflictsWith}"</span>.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-surface-container px-3 py-2 border border-white/10">
+                <span className="font-code-sm text-code-sm text-text-muted">
+                  Next available:&nbsp;
+                  <span className="text-secondary font-bold">{conflict.nextAvailableTime}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={applyNextAvailable}
+                  className="flex items-center gap-1 px-3 py-1 rounded-lg bg-secondary/20 text-secondary hover:bg-secondary/30 font-label-sm text-label-sm transition-colors"
+                >
+                  <span className="material-symbols-outlined text-sm">auto_fix_high</span>
+                  Use this time
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

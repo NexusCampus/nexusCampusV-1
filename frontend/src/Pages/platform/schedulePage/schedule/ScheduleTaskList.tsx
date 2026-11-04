@@ -4,7 +4,9 @@ import type { ScheduleItem } from "../../../../api/platform/api";
 interface ScheduleTaskListProps {
   items: ScheduleItem[];
   onToggleStatus: (item: ScheduleItem) => void;
-  onDeleteItem: (id: number) => void;
+  onDeleteItem: (id: string | number) => void;
+  onEditItem?: (item: ScheduleItem) => void;
+  onShowDetail?: (item: ScheduleItem) => void;
   onOpenNewTaskModal: () => void;
 }
 
@@ -12,6 +14,8 @@ export function ScheduleTaskList({
   items,
   onToggleStatus,
   onDeleteItem,
+  onEditItem,
+  onShowDetail,
   onOpenNewTaskModal,
 }: ScheduleTaskListProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -121,28 +125,25 @@ export function ScheduleTaskList({
           filteredItems.map((item) => {
             const isFinished = item.status === "finished";
             const isNow = item.status === "now";
-
             return (
               <div
                 key={item.id}
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border transition-all gap-3 ${
-                  isNow
+                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border transition-all gap-3 ${isNow
                     ? "bg-primary-container/10 border-primary/40 shadow-md ring-1 ring-primary/20"
                     : isFinished
-                    ? "bg-surface-container-high/30 border-white/5 opacity-80"
-                    : "bg-surface-container-high/50 border-white/5 hover:bg-surface-container-high"
-                }`}
+                      ? "bg-surface-container-high/30 border-white/5 opacity-80"
+                      : "bg-surface-container-high/50 border-white/5 hover:bg-surface-container-high"
+                  }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <button
                     onClick={() => onToggleStatus(item)}
-                    className={`mt-0.5 p-1 rounded-full border transition-all shrink-0 ${
-                      isFinished
+                    className={`mt-0.5 p-1 rounded-full border transition-all shrink-0 ${isFinished
                         ? "bg-secondary text-on-secondary border-secondary"
                         : isNow
-                        ? "bg-primary text-on-primary border-primary animate-pulse"
-                        : "border-white/20 text-transparent hover:border-primary"
-                    }`}
+                          ? "bg-primary text-on-primary border-primary animate-pulse"
+                          : "border-white/20 text-transparent hover:border-primary"
+                      }`}
                   >
                     <span className="material-symbols-outlined text-sm block">
                       {isFinished ? "check" : isNow ? "play_arrow" : "check"}
@@ -152,11 +153,10 @@ export function ScheduleTaskList({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`font-headline-sm text-headline-sm font-semibold truncate ${
-                          isFinished
+                        className={`font-headline-sm text-headline-sm font-semibold truncate ${isFinished
                             ? "line-through text-text-muted"
                             : "text-text-main"
-                        }`}
+                          }`}
                       >
                         {item.title}
                       </span>
@@ -168,13 +168,12 @@ export function ScheduleTaskList({
                       )}
 
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-code-sm ${
-                          isFinished
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-code-sm ${isFinished
                             ? "bg-secondary/20 text-secondary"
                             : isNow
-                            ? "bg-primary text-on-primary"
-                            : "bg-surface-container-highest text-text-muted"
-                        }`}
+                              ? "bg-primary text-on-primary"
+                              : "bg-surface-container-highest text-text-muted"
+                          }`}
                       >
                         {item.badge_label || item.status}
                       </span>
@@ -187,16 +186,25 @@ export function ScheduleTaskList({
                     )}
                   </div>
                 </div>
-
                 <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
                   <div className="text-right">
                     <span className="font-code-sm text-code-sm text-text-main font-semibold block">
                       {item.start_time}
                     </span>
                     <span className="font-code-sm text-code-sm text-text-muted">
-                      {item.duration}
+                      {item.date ? new Date(item.date).toLocaleDateString() : "Date unavailable"}
                     </span>
                   </div>
+
+                  {onEditItem && (
+                    <button
+                      onClick={() => onEditItem(item)}
+                      title="Edit task"
+                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-sm">edit</span>
+                    </button>
+                  )}
 
                   <button
                     onClick={() => onDeleteItem(item.id)}
@@ -205,6 +213,16 @@ export function ScheduleTaskList({
                   >
                     <span className="material-symbols-outlined text-sm">delete</span>
                   </button>
+
+                  {onShowDetail && (
+                    <button
+                      onClick={() => onShowDetail(item)}
+                      title="details"
+                      className="p-1.5 rounded-lg text-text-muted hover:text-secondary hover:bg-secondary/10 transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-sm">visibility</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );

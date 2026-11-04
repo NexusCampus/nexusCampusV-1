@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
+import { useAuth } from '../../../context/auth/AuthContext';
 
 const SearchBar = () => (
     <div className="flex-1 max-w-2xl px-space-md">
@@ -19,24 +19,21 @@ const SearchBar = () => (
     </div>
 );
 
-const UserProfile = ({ userProf }: { userProf: SeedUser }) => (
+const UserProfile = ({ userProf }: { userProf: { username: string; email: string; avatarUrl: string | null; role: string } }) => (
     <div className="flex items-center gap-space-sm pl-space-xs">
         <div className="relative">
-            <img
-                alt="Profile"
-                className="w-8 h-8 rounded-full object-cover"
-                src={userProf.avatar_url || userProf.avatarUrl}
-            />
-            <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-secondary ring-2 ring-bg-surface"></span>
+            {userProf.avatarUrl ? <img alt="Profile" className="w-8 h-8 rounded-full object-cover" src={userProf.avatarUrl} /> :
+                <span aria-label={userProf.username} className="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-semibold">{userProf.username.slice(0,1).toUpperCase()}</span>}
         </div>
         <div className="hidden md:flex flex-col">
             <span className="font-label-md text-label-md text-text-main leading-tight">{userProf.username}</span>
-            <span className="font-label-sm text-label-sm text-text-muted">{userProf.role_title || userProf.roleTitle || 'Learner'}</span>
+            <span className="font-label-sm text-label-sm text-text-muted">{userProf.email}</span>
         </div>
     </div>
 );
 
 export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } = {}) {
+    const { user, logout } = useAuth();
     return (
         <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-40 px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
             <div className="flex items-center gap-space-lg w-sidebar-width shrink-0">
@@ -52,7 +49,7 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
                     <img
                         alt="NexusCampus Logo"
                         className="h-8 w-auto object-contain"
-                        src="/logo.png"
+                        src="/logoNexus.png"
                     />
                     <span className="font-headline-sm text-headline-sm text-text-main tracking-tight">
                         NexusCampus
@@ -63,14 +60,6 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
             <SearchBar />
 
             <div className="flex items-center gap-space-md shrink-0">
-                <div className="hidden xl:flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-secondary/10">
-                    <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
-                    </span>
-                    <span className="font-label-sm text-label-sm text-secondary">All Systems Operational</span>
-                </div>
-
                 <button
                     className="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors"
                     type="button"
@@ -84,10 +73,10 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">notifications</span>
-                    <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-tertiary-container"></span>
                 </button>
 
-                <UserProfile userProf={SEED_CURRENT_USER} />
+                {user && <UserProfile userProf={user} />}
+                <button onClick={() => void logout()} className="px-2 py-1 rounded-lg text-text-muted hover:text-text-main" type="button">Sign out</button>
             </div>
         </header>
     );

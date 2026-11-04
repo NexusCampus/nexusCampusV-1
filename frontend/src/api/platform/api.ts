@@ -1,4 +1,5 @@
 const API_BASE = 'http://localhost:5000/api';
+const SCHEDULE_API_URL = (import.meta.env.VITE_SCHEDULE_API_URL || "http://localhost:3002/schedule").replace(/\/$/, "");
 
 // Seed data types matching nexus_backend/prisma/seed.ts and schema.prisma
 export interface SeedUser {
@@ -58,8 +59,10 @@ export interface ActivityFeedItem {
 }
 
 export interface ScheduleItem {
-  id: number;
-  user_id: number;
+  id: string | number;
+  user_id?: string | number;
+  userId?: string;
+  name?: string;
   title: string;
   description: string;
   start_time: string;
@@ -143,64 +146,7 @@ export const SEED_ACTIVE_TRACK: SeedActiveTrack = {
   progressPct: 75,
 };
 
-export const SEED_SCHEDULE_ITEMS: ScheduleItem[] = [
-  {
-    id: 1,
-    user_id: 2,
-    title: 'Deep Work • Rust Concurrency',
-    description: 'Thread safety, crossbeam channels, and async tokio runtimes',
-    start_time: '08:30 AM',
-    startTime: '08:30 AM',
-    duration: '90 Mins',
-    status: 'finished',
-    tag: 'rust',
-    date: '2026-10-12',
-    badge_label: 'Finished',
-    badgeLabel: 'Finished',
-  },
-  {
-    id: 2,
-    user_id: 2,
-    title: 'NestJS Backend Sync & DTO Validation',
-    description: 'Configure global ValidationPipe, Auth Guards, and Prisma schema',
-    start_time: '10:30 AM',
-    startTime: '10:30 AM',
-    duration: '60 Mins',
-    status: 'now',
-    tag: 'distributed-systems',
-    date: '2026-10-12',
-    badge_label: 'In Progress',
-    badgeLabel: 'In Progress',
-  },
-  {
-    id: 3,
-    user_id: 2,
-    title: 'React Dashboard & Socket.io Handshake',
-    description: 'Connect live presence counters and online peer indicators',
-    start_time: '02:00 PM',
-    startTime: '02:00 PM',
-    duration: '120 Mins',
-    status: 'upcoming',
-    tag: 'algorithms',
-    date: '2026-10-12',
-    badge_label: 'Upcoming',
-    badgeLabel: 'Upcoming',
-  },
-  {
-    id: 4,
-    user_id: 2,
-    title: 'Code Review • Sprint 1 Pull Requests',
-    description: 'Review Docker Compose setup and i18next Arabic RTL layout',
-    start_time: '05:00 PM',
-    startTime: '05:00 PM',
-    duration: '45 Mins',
-    status: 'upcoming',
-    tag: 'soc-security',
-    date: '2026-10-12',
-    badge_label: 'Upcoming',
-    badgeLabel: 'Upcoming',
-  },
-];
+export const SEED_SCHEDULE_ITEMS: ScheduleItem[] = [];
 
 export const SEED_ACTIVITY_FEED: ActivityFeedItem[] = [
   {
@@ -374,90 +320,83 @@ export const ScheduleAPI = {
     if (status && status !== 'all') query.append('status', status);
     const qs = query.toString() ? `?${query.toString()}` : '';
 
-    const filteredFallback = SEED_SCHEDULE_ITEMS.filter((item) => {
-      if (tag && tag !== 'all' && item.tag !== tag) return false;
-      if (status && status !== 'all' && item.status !== status) return false;
-      return true;
-    });
-
-    return fetchWithFallback<ScheduleItem[]>(
-      `/schedule${qs}`,
-      undefined,
-      filteredFallback,
-    );
+    try {
+      const res = await fetch(`${SCHEDULE_API_URL}${qs}`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`Could not load schedule (${res.status}).`);
+      const data = (await res.json()) as ScheduleItem[];
+      if (!Array.isArray(data)) throw new Error('The schedule service returned an invalid response.');
+      return data.filter((item) => {
+        if (tag && tag !== 'all' && item.tag !== tag) return false;
+        if (status && status !== 'all' && item.status !== status) return false;
+        return true;
+      });
+    } catch (err) {
+      console.error('Failed to fetch schedule from hassan-service:', err);
+      throw err instanceof Error ? err : new Error('Could not reach the schedule service.');
+    }
   },
 
   create: async (item: Partial<ScheduleItem>): Promise<ScheduleItem> => {
-    try {
-      const res = await fetch(`${API_BASE}/schedule`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: item.title,
-          description: item.description,
-          startTime: item.start_time || item.startTime,
-          duration: item.duration,
-          status: item.status || 'upcoming',
-          tag: item.tag || 'all',
-          date: item.date || new Date().toISOString().split('T')[0],
-          badgeLabel: item.badge_label || item.badgeLabel,
-        }),
-      });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {
-      // Fallback
-    }
+    const itemDate = item.date
+      ? (item.date.includes('T') ? item.date : `${item.date}T00:00:00.000Z`)
+      : new Date().toISOString();
 
-    return {
-      id: Date.now(),
-      user_id: 2,
-      title: item.title || 'New Event',
-      description: item.description || '',
-      start_time: item.start_time || item.startTime || '10:00 AM',
-      duration: item.duration || '60 Mins',
-      status: item.status || 'upcoming',
-      tag: item.tag || 'all',
-      date: item.date || new Date().toISOString().split('T')[0],
-      badge_label: item.badge_label || item.badgeLabel || 'Upcoming',
-    };
+      const res = await fetch(`${SCHEDULE_API_URL}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        name: item.title || item.name || 'New Task',
+        title: item.title || item.name || 'New Task',
+        description: item.description || '',
+        startTime: item.start_time || item.startTime || '10:00 AM',
+        duration: item.duration || '60 Mins',
+        status: item.status || 'upcoming',
+        tag: item.tag || 'all',
+        date: itemDate,
+        badgeLabel: item.badge_label || item.badgeLabel || 'Upcoming',
+        userId: 'default-user',
+      }),
+    });
+    if (!res.ok) {
+      // Attach response body to the error so the UI can read conflict details
+      const body = await res.json().catch(() => ({}));
+      const err = new Error(`Failed to save task: ${res.statusText}`) as Error & { responseBody?: unknown };
+      err.responseBody = body;
+      throw err;
+    }
+    return await res.json();
   },
 
-  update: async (id: number, item: Partial<ScheduleItem>): Promise<ScheduleItem> => {
-    try {
-      const res = await fetch(`${API_BASE}/schedule/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: item.title,
-          description: item.description,
-          startTime: item.start_time || item.startTime,
-          duration: item.duration,
-          status: item.status,
-          tag: item.tag,
-          date: item.date,
-          badgeLabel: item.badge_label || item.badgeLabel,
-        }),
-      });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {
-      // Fallback
+  update: async (id: string | number, item: Partial<ScheduleItem>): Promise<ScheduleItem> => {
+      const res = await fetch(`${SCHEDULE_API_URL}/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        name: item.title || item.name,
+        title: item.title || item.name,
+        description: item.description,
+        startTime: item.start_time || item.startTime,
+        duration: item.duration,
+        status: item.status,
+        tag: item.tag,
+        date: item.date ? (item.date.includes('T') ? item.date : `${item.date}T00:00:00.000Z`) : undefined,
+        badgeLabel: item.badge_label || item.badgeLabel,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Failed to update task: ${res.statusText}`);
     }
-
-    return item as ScheduleItem;
+    return await res.json();
   },
 
-  delete: async (id: number): Promise<{ success: boolean }> => {
-    try {
-      const res = await fetch(`${API_BASE}/schedule/${id}`, { method: 'DELETE' });
-      if (res.ok) return await res.json();
-    } catch {
-      // Fallback
+  delete: async (id: string | number): Promise<{ success: boolean }> => {
+    const res = await fetch(`${SCHEDULE_API_URL}/${id}`, { method: 'DELETE', credentials: 'include' });
+    if (!res.ok) {
+      throw new Error(`Failed to delete task: ${res.statusText}`);
     }
-    return { success: true };
+    return await res.json();
   },
 
   syncCalendar: async () => {

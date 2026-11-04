@@ -31,29 +31,6 @@ const NavItem = ({ icon, label, path = '/', end = false, isCollapsed = false }: 
     );
 };
 
-const SystemPing = ({ isCollapsed = false }: { isCollapsed?: boolean }) => {
-    if (isCollapsed) {
-        return (
-            <div
-                title="System Ping: 24ms"
-                className="py-space-xs flex items-center justify-center rounded-lg bg-surface-container-lowest/60 text-text-muted"
-            >
-                <span className="h-2 w-2 rounded-full bg-secondary animate-pulse"></span>
-            </div>
-        );
-    }
-
-    return (
-        <div className="px-space-sm py-space-xs flex items-center justify-between rounded-lg bg-surface-container-lowest/60 text-text-muted">
-            <span className="font-label-sm text-label-sm">System Ping</span>
-            <div className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-secondary"></span>
-                <span className="font-code-sm text-code-sm text-secondary">24ms</span>
-            </div>
-        </div>
-    );
-};
-
 interface MySidebareProps {
     isCollapsed?: boolean;
     onToggleCollapse?: () => void;
@@ -113,7 +90,6 @@ export function MySidebare({ isCollapsed: controlledCollapsed, onToggleCollapse 
                     <NavItem icon="settings" label="Settings" path="/settings" isCollapsed={isCollapsed} />
                     <NavItem icon="help" label="Help & Docs" path="/help-and-documentation" isCollapsed={isCollapsed} />
                 </div>
-                <SystemPing isCollapsed={isCollapsed} />
             </div>
         </aside>
     );

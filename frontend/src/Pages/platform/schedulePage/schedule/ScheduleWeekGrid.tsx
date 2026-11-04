@@ -2,38 +2,47 @@ import type { ScheduleItem } from "../../../../api/platform/api";
 
 interface ScheduleWeekGridProps {
   items: ScheduleItem[];
+  currentDate: Date;
   onToggleStatus: (item: ScheduleItem) => void;
-  onDeleteItem: (id: number) => void;
+  onDeleteItem: (id: string | number) => void;
+  onEditItem?: (item: ScheduleItem) => void;
 }
 
-const DAYS = [
-  { key: "Mon", dateNum: "12", isToday: true },
-  { key: "Tue", dateNum: "13", isToday: false },
-  { key: "Wed", dateNum: "14", isToday: false },
-  { key: "Thu", dateNum: "15", isToday: false },
-  { key: "Fri", dateNum: "16", isToday: false },
-  { key: "Sat", dateNum: "17", isToday: false },
-  { key: "Sun", dateNum: "18", isToday: false },
-];
+function getWeekDays(baseDate: Date) {
+  const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const current = new Date(baseDate);
+  const day = current.getDay();
+  const diffToMonday = current.getDate() - day + (day === 0 ? -6 : 1);
+  const monday = new Date(current);
+  monday.setDate(diffToMonday);
+
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const todayStr = dateKey(new Date());
+  const days = [];
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const isoDate = dateKey(d);
+    days.push({
+      key: dayNames[i],
+      dateNum: d.getDate().toString(),
+      isoDate,
+      isToday: isoDate === todayStr,
+      fullDisplay: d.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+    });
+  }
+  return days;
+}
 
 export function ScheduleWeekGrid({
   items,
+  currentDate,
   onToggleStatus,
   onDeleteItem,
+  onEditItem,
 }: ScheduleWeekGridProps) {
-  // Map items to mock days or display across week
-  const getDayItems = (dayKey: string, _index?: number) => {
-    if (dayKey === "Mon") {
-      return items.filter((_, idx) => idx % 3 === 0 || idx === 0);
-    }
-    if (dayKey === "Tue") {
-      return items.filter((_, idx) => idx % 3 === 1);
-    }
-    if (dayKey === "Wed") {
-      return items.filter((_, idx) => idx % 3 === 2);
-    }
-    return [];
-  };
+  const days = getWeekDays(currentDate);
 
   const getTagColor = (tag?: string) => {
     switch (tag) {
@@ -54,9 +63,9 @@ export function ScheduleWeekGrid({
     <div className="rounded-xl bg-surface-container-low border border-white/5 shadow-xl overflow-hidden">
       {/* Week Header */}
       <div className="grid grid-cols-7 border-b border-white/10 bg-surface-container/60">
-        {DAYS.map((d) => (
+        {days.map((d) => (
           <div
-            key={d.key}
+            key={d.isoDate}
             className={`p-3 text-center border-r border-white/5 last:border-r-0 ${
               d.isToday ? "bg-primary-container/10" : ""
             }`}
@@ -79,19 +88,25 @@ export function ScheduleWeekGrid({
 
       {/* Week Day Columns */}
       <div className="grid grid-cols-1 md:grid-cols-7 min-h-[460px] divide-y md:divide-y-0 md:divide-x divide-white/5">
-        {DAYS.map((d, colIdx) => {
-          const dayItems = getDayItems(d.key, colIdx);
+        {days.map((d) => {
+          const dayItems = items.filter((item) => {
+            if (!item.date) return false;
+            const itemDateStr = item.date.includes("T")
+              ? item.date.split("T")[0]
+              : item.date;
+            return itemDateStr === d.isoDate;
+          });
 
           return (
             <div
-              key={d.key}
+              key={d.isoDate}
               className={`p-3 flex flex-col gap-3 min-h-[140px] transition-colors ${
                 d.isToday ? "bg-primary-container/5" : "hover:bg-surface-container/20"
               }`}
             >
               <div className="md:hidden flex items-center justify-between pb-1 border-b border-white/5">
                 <span className="font-label-md text-label-md text-text-main">
-                  {d.key} Oct {d.dateNum}
+                  {d.key} {d.fullDisplay}
                 </span>
                 {d.isToday && (
                   <span className="font-code-sm text-code-sm text-primary font-bold">
@@ -101,11 +116,11 @@ export function ScheduleWeekGrid({
               </div>
 
               {dayItems.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center text-text-muted/40 font-code-sm text-code-sm italic py-4">
-                  No sprint blocks
+                <div className="flex-1 flex items-center justify-center text-text-muted/30 font-code-sm text-code-sm italic py-4">
+                  No tasks
                 </div>
               ) : (
-                dayItems.map((item) => {
+                dayItems.slice(-5).reverse().map((item) => {
                   const isNow = item.status === "now";
                   const isFinished = item.status === "finished";
 
@@ -138,6 +153,15 @@ export function ScheduleWeekGrid({
                                 : "radio_button_unchecked"}
                             </span>
                           </button>
+                          {onEditItem && (
+                            <button
+                              onClick={() => onEditItem(item)}
+                              title="Edit event"
+                              className="p-1 rounded hover:bg-secondary/20 hover:text-secondary transition-colors opacity-0 group-hover:opacity-100"
+                            >
+                              <span className="material-symbols-outlined text-sm">edit</span>
+                            </button>
+                          )}
                           <button
                             onClick={() => onDeleteItem(item.id)}
                             title="Delete event"
