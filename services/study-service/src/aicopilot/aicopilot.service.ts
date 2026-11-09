@@ -27,14 +27,15 @@ export class AiCopilotService {
       .join('');
 
     return streamText({
-      model: openRouter(process.env.AI_MODEL ?? 'deepseek/deepseek-v4.1-flash'),
+      model: openRouter('openrouter/auto'),
+      maxOutputTokens: 2048,
       system: `You are Nexus, a helpful AI assistant built into the Nexus platform.
       the plateform is a learning plateform for students , where they can chat and have notes
       Always introduce yourself as Nexus when greeting the user for the first time or when asked who you are.
       Notes are read-only context. Never claim to edit, insert into, or modify notes.${noteContext}${referencedNotesContext}, also keep your answers conscice, and very professional
       stop being very talkative for no reason , its an efficient learning plateform unless its for learning, keep it friendly and stop using goofy ai things like emojies etc`,
       messages: await convertToModelMessages(messages),
-      maxRetries: 0,
+      maxRetries: 3,
     });
   }
 }

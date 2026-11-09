@@ -1,6 +1,5 @@
 import { type CopilotResponse } from '../../types/study/copilot';
 
-// const AI_API_URL: string = "http://localhost:3000/api/study/aicopilot";
 const AI_API_URL: string = "/api/study/aicopilot";
 
 interface SendMessageOptions {
