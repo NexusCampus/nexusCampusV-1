@@ -1511,7 +1511,7 @@ function ChatPage({ me, onSignOut }) {
 
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
-        <main className="h-dvh bg-app sm:p-3 lg:px-6">
+        <main className="h-full bg-app sm:p-3 lg:px-6">
             <div ref={shellRef} className="relative flex h-full min-h-0 min-w-0 overflow-hidden bg-lowest shadow-2xl sm:rounded-xl">
                 <div className={cx('flex h-full flex-none', leftDrawer)}>
                     <CollectiveRail

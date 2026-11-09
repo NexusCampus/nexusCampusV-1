@@ -88,7 +88,7 @@ export function NoteTakerPage() {
   if (loading) return null;
   if (!userTagId) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#0b0f19] px-4 text-slate-200">
+      <main className="flex h-full min-h-0 items-center justify-center bg-[#0b0f19] px-4 text-slate-200">
         <form
           onSubmit={handleDebugUserSubmit}
           className="w-full max-w-md rounded-xl border border-slate-800 bg-[#111625] p-6 shadow-2xl"
@@ -120,7 +120,7 @@ export function NoteTakerPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] w-full bg-[#0b0f19] text-slate-200 overflow-hidden font-sans">
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-[#0b0f19] font-sans text-slate-200">
       {/* <header className="h-12 border-b border-slate-800/80 px-4 flex items-center justify-between shrink-0 bg-[#0e1320]">
       </header> */}
       <div className="flex flex-1 min-h-0 overflow-hidden p-5 gap-4">
