@@ -39,8 +39,8 @@ function RoadmapNode({ data }: NodeProps<RoadmapFlowNode>) {
 
   return (
     <article
-      className={`w-[260px] rounded-lg border p-3 shadow-lg ${
-        isGoal ? 'border-slate-400 bg-slate-200 text-slate-950' : 'border-slate-700 bg-[#151922] text-slate-100'
+      className={`w-[260px] rounded-xl border p-3 shadow-lg ${
+        isGoal ? 'border-indigo-400/40 bg-[#1b1b32] text-white' : 'border-slate-700 bg-[#111625] text-slate-100'
       }`}
     >
       <Handle id="in-left" type="target" position={Position.Left} className="!opacity-0" />
@@ -266,16 +266,16 @@ export function MyAiRoadmap() {
   };
 
   return (
-    <main className="flex h-full min-h-0 w-full overflow-hidden bg-[#0b0f19] text-slate-200">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-slate-800 bg-[#10141c]">
-        <div className="flex h-12 items-center justify-between border-b border-slate-800 px-3">
+    <main className="flex h-full min-h-0 w-full gap-4 overflow-hidden bg-[#0b0f19] p-5 text-slate-200">
+      <aside className="flex w-56 shrink-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] shadow-xl">
+        <div className="flex h-12 items-center justify-between border-b border-slate-800/80 px-3">
           <h1 className="text-sm font-semibold text-white">Roadmaps</h1>
           <button
             type="button"
             onClick={startNewRoadmap}
             aria-label="New roadmap"
             title="New roadmap"
-            className="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
           >
             <Plus size={16} />
           </button>
@@ -286,9 +286,9 @@ export function MyAiRoadmap() {
               <button
                 type="button"
                 onClick={() => void openRoadmap(roadmap)}
-                className={`w-full rounded-md px-2.5 py-2 text-left ${
+                className={`w-full rounded-lg px-2.5 py-2 text-left transition-colors ${
                   selectedRoadmap?.id === roadmap.id
-                    ? 'bg-slate-800 text-white'
+                    ? 'border border-indigo-500/30 bg-indigo-500/15 text-white'
                     : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
                 }`}
               >
@@ -303,8 +303,8 @@ export function MyAiRoadmap() {
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-800 px-4">
+      <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] shadow-xl">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-slate-800/80 px-4">
           <div className="flex min-w-0 items-center gap-2">
             <span className="truncate text-sm font-medium text-slate-200">
               {selectedRoadmap?.title ?? 'New roadmap'}
@@ -343,9 +343,9 @@ export function MyAiRoadmap() {
         </div>
       </section>
 
-      <aside className="flex w-[300px] shrink-0 flex-col border-l border-slate-800 bg-[#10141c]">
+      <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden rounded-xl border border-slate-800/80 bg-[#111625] shadow-xl">
         <form onSubmit={handleGenerate} className="flex min-h-0 flex-1 flex-col">
-          <div className="border-b border-slate-800 p-3">
+          <div className="border-b border-slate-800/80 p-3">
             <label htmlFor="roadmap-goal" className="text-xs font-medium text-slate-300">
               What do you want to learn?
             </label>
@@ -356,7 +356,7 @@ export function MyAiRoadmap() {
               maxLength={2000}
               rows={4}
               placeholder="Enter a topic, target or deadline."
-              className="mt-2 w-full resize-none rounded-md border border-slate-700 bg-[#0b0f19] px-3 py-2 text-xs leading-5 text-white outline-none placeholder:text-slate-600 focus:border-slate-500"
+              className="mt-2 w-full resize-none rounded-lg border border-slate-700 bg-[#0b0f19] px-3 py-2 text-xs leading-5 text-white outline-none placeholder:text-slate-600 focus:border-indigo-400"
             />
           </div>
 
@@ -370,12 +370,12 @@ export function MyAiRoadmap() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
               {notes.map((note) => (
-                <label key={note.id} className="flex cursor-pointer items-start gap-2 rounded px-2 py-2 hover:bg-slate-800/50">
+                <label key={note.id} className="flex cursor-pointer items-start gap-2 rounded-lg px-2 py-2 hover:bg-slate-800/50">
                   <input
                     type="checkbox"
                     checked={selectedNoteIds.has(note.id)}
                     onChange={() => toggleNote(note.id)}
-                    className="mt-0.5 accent-slate-300"
+                    className="mt-0.5 accent-indigo-400"
                   />
                   <span className="min-w-0">
                     <span className="block truncate text-xs text-slate-300">{note.name}</span>
@@ -392,11 +392,11 @@ export function MyAiRoadmap() {
           </div>
 
           {error && <p role="alert" className="px-3 py-2 text-xs text-red-300">{error}</p>}
-          <div className="border-t border-slate-800 p-3">
+          <div className="border-t border-slate-800/80 p-3">
             <button
               type="submit"
               disabled={generating || loading || goal.trim().length < 3}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-950 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-500 px-3 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {generating && <LoaderCircle size={14} className="animate-spin" />}
               {generating ? 'Generating…' : 'Generate roadmap'}
