@@ -1,0 +1,1 @@
+docker compose build migrate study-service frontend && docker compose run --rm migrate && docker compose up -d --no-deps study-service frontend
