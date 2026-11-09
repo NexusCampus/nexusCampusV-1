@@ -5,5 +5,6 @@ import { AiCopilotService } from './aicopilot.service.js';
 @Module({
   controllers: [AiCopilotController],
   providers: [AiCopilotService],
+  exports: [AiCopilotService],
 })
 export class AiCopilotModule {}

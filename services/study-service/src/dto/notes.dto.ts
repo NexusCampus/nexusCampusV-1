@@ -2,8 +2,11 @@ import { Transform, Type } from 'class-transformer';
 import type { UIMessage } from 'ai';
 import {
   IsArray,
+  ArrayMaxSize,
   IsIn,
   IsNotEmpty,
+  MaxLength,
+  MinLength,
   IsObject,
   IsOptional,
   IsString,
@@ -85,4 +88,30 @@ export class AiCopilotDto {
   @Type(() => ContextNoteDto)
   @ValidateNested({ each: true })
   contextNotes?: ContextNoteDto[];
+}
+
+export class RoadmapNoteDto {
+  @Transform(trim)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  name!: string;
+
+  @IsString()
+  @MaxLength(12000)
+  content!: string;
+}
+
+export class GenerateRoadmapDto {
+  @Transform(trim)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(2000)
+  goal!: string;
+
+  @IsArray()
+  @ArrayMaxSize(10)
+  @Type(() => RoadmapNoteDto)
+  @ValidateNested({ each: true })
+  notes!: RoadmapNoteDto[];
 }
