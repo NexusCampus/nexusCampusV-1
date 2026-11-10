@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { AiCopilot } from './components/AiCopilot';
 import NoteEditorPanel from './components/NoteEditorPanel';
 import { NoteBrowser, type FileNode } from './components/NoteBrowser';
@@ -7,7 +8,13 @@ import { NoteGraph } from './components/NoteGraph';
 import { createNote, deleteNote, getNotes, updateNote } from '../../../api/study/NotesApi';
 import { useAuth } from '../../../context/auth/AuthContext';
 
+interface NotesCopilotContext {
+  isNotesCopilotOpen: boolean;
+  onCloseNotesCopilot: () => void;
+}
+
 export function NoteTakerPage() {
+  const { isNotesCopilotOpen, onCloseNotesCopilot } = useOutletContext<NotesCopilotContext>();
   const { user, loading } = useAuth();
   const [debugUserTagId, setDebugUserTagId] = useState('');
   const [activeUserTagId, setActiveUserTagId] = useState<string | null>(null);
@@ -150,15 +157,20 @@ export function NoteTakerPage() {
             onUpdateContent={handleUpdateContent}
           />
         </main>
-        <aside className="w-100 shrink-0 flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden shadow-xl">
-          <AiCopilot 
+        <aside
+          className={isNotesCopilotOpen
+            ? 'w-100 shrink-0 flex flex-col min-h-0 bg-[#111625] border border-slate-800/80 rounded-xl overflow-hidden shadow-xl'
+            : 'hidden'}
+          id="notes-copilot"
+        >
+          <AiCopilot
             activeNoteId={activeNoteId || 'none'}
             noteContent={activeNote?.content}
             notes={nodes.filter((node) => node.type === 'note')}
             profileAvatarUrl={user?.avatarUrl}
             profileName={user?.username}
             selectedModel='openrouter/auto'
-            tokenUsage={{ used: 0, total: 0}}
+            onClose={onCloseNotesCopilot}
           />
         </aside>
       </div>

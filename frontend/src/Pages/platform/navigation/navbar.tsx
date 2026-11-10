@@ -39,7 +39,17 @@ const UserProfile = ({ userProf }: { userProf: { username: string; email: string
     </div>
 );
 
-export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } = {}) {
+export function MyNavbar({
+    onToggleSidebar,
+    onToggleCopilot,
+    isCopilotOpen = false,
+    copilotControlsId = 'floating-copilot',
+}: {
+    onToggleSidebar?: () => void;
+    onToggleCopilot?: () => void;
+    isCopilotOpen?: boolean;
+    copilotControlsId?: string;
+} = {}) {
     const { user, logout } = useAuth();
     const [profile, setProfile] = useState<{
         username: string;
@@ -129,7 +139,11 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
 
             <div className="flex items-center gap-space-md shrink-0">
                 <button
+                    aria-controls={copilotControlsId}
+                    aria-expanded={isCopilotOpen}
+                    aria-label={isCopilotOpen ? 'Close Copilot' : 'Open Copilot'}
                     className="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary hover:text-on-primary transition-colors"
+                    onClick={onToggleCopilot}
                     type="button"
                 >
                     <span className="material-symbols-outlined text-headline-sm">auto_awesome</span>
