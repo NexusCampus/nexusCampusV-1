@@ -155,7 +155,9 @@ export function NoteTakerPage() {
             activeNoteId={activeNoteId || 'none'}
             noteContent={activeNote?.content}
             notes={nodes.filter((node) => node.type === 'note')}
-            selectedModel='Gemini flash 2.0'
+            profileAvatarUrl={user?.avatarUrl}
+            profileName={user?.username}
+            selectedModel='openrouter/auto'
             tokenUsage={{ used: 0, total: 0}}
           />
         </aside>

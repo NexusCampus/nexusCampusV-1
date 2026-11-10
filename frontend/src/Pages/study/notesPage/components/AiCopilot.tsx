@@ -13,6 +13,8 @@ interface AiCopilotProps {
   activeNoteId?: string;
   noteContent?: string;
   notes: CopilotNote[];
+  profileAvatarUrl?: string | null;
+  profileName?: string;
   selectedModel?: string;
   tokenUsage?: { used: number; total: number };
 }
@@ -21,6 +23,8 @@ export function AiCopilot({
   activeNoteId, 
   noteContent,
   notes,
+  profileAvatarUrl,
+  profileName,
   selectedModel = 'Claude 3.5 Sonnet', 
   tokenUsage,
 }: AiCopilotProps) {
@@ -117,10 +121,8 @@ export function AiCopilot({
       <header className="p-4 border-b border-slate-800/80 flex flex-col gap-3 shrink-0 bg-[#0d111d]/90 backdrop-blur-md">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700/70 bg-slate-900 p-1">
+              <img alt="NexusCampus logo" className="h-full w-full object-contain" src="/logoNexus.png" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-slate-100 tracking-tight">Nexus Copilot</h2>
@@ -153,20 +155,50 @@ export function AiCopilot({
                     <div className="text-[10px] text-slate-400 text-right font-mono">{msg.timestamp}</div>
                   )}
                 </div>
+                <div
+                  className="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-600 bg-slate-800 text-[11px] font-semibold text-slate-200"
+                  title={profileName || 'Your profile'}
+                >
+                  <span>{profileName?.trim().charAt(0).toUpperCase() || 'Y'}</span>
+                  {profileAvatarUrl && (
+                    <img
+                      alt={profileName ? `${profileName}'s profile` : 'Your profile'}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={(event) => {
+                        event.currentTarget.style.display = 'none';
+                      }}
+                      src={profileAvatarUrl}
+                    />
+                  )}
+                </div>
               </div>
             ) : (
               <div className="flex gap-3 items-start">
-                <div className="w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 mt-0.5">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-                  </svg>
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-slate-700/70 bg-slate-900 p-1">
+                  <img alt="NexusCampus logo" className="h-full w-full object-contain" src="/logoNexus.png" />
                 </div>
 
                 <div className="flex-1 space-y-3 max-w-[90%]">
                   <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-4 space-y-4">
-                    <p className="text-xs text-slate-200 leading-relaxed wrap-break-word whitespace-pre-wrap">
-                      {msg.content}
-                    </p>
+                    {msg.content ? (
+                      <p className="text-xs text-slate-200 leading-relaxed wrap-break-word whitespace-pre-wrap">
+                        {msg.content}
+                        {isLoading && msg.id === messages[messages.length - 1]?.id && (
+                          <span aria-hidden="true" className="ml-0.5 animate-pulse text-emerald-300">▍</span>
+                        )}
+                      </p>
+                    ) : isLoading ? (
+                      <div aria-label="Nexus is thinking" className="flex items-center gap-2 text-xs text-slate-300" role="status">
+                        <span>Thinking</span>
+                        <span className="flex items-center gap-1">
+                          <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400" />
+                          <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400 [animation-delay:120ms]" />
+                          <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400 [animation-delay:240ms]" />
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400">No response received.</p>
+                    )}
 
                     {msg.partitions?.map((part, idx) => (
                       <div
@@ -195,9 +227,14 @@ export function AiCopilot({
           </div>
         ))}
 
-        {isLoading && (
-          <div className="flex items-center gap-2 text-xs text-slate-400 animate-pulse bg-slate-900/40 p-3 rounded-xl border border-slate-800/60 w-fit">
-            <span className="text-emerald-400">✦</span> Processing...
+        {isLoading && messages[messages.length - 1]?.sender !== 'assistant' && (
+          <div aria-label="Nexus is thinking" className="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/40 p-3 rounded-xl border border-slate-800/60 w-fit" role="status">
+            <span>Thinking</span>
+            <span className="flex items-center gap-1">
+              <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400" />
+              <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400 [animation-delay:120ms]" />
+              <span className="h-1 w-1 animate-bounce rounded-full bg-emerald-400 [animation-delay:240ms]" />
+            </span>
           </div>
         )}
 

@@ -59,11 +59,11 @@ export async function sendCopilotMessage({
   let buffer = '';
 
   const appendStreamText = (chunk: string) => {
-    const lines = chunk.split('\n');
+    const lines = chunk.split(/\r?\n/);
     const data = lines
       .filter((line) => line.startsWith('data:'))
       .map((line) => line.slice(5).trim())
-      .join('');
+      .join('\n');
 
     if (!data || data === '[DONE]') return;
 
@@ -80,7 +80,7 @@ export async function sendCopilotMessage({
   while (true) {
     const { done, value } = await reader.read();
     buffer += decoder.decode(value, { stream: !done });
-    const events = buffer.split('\n\n');
+    const events = buffer.split(/\r?\n\r?\n/);
     buffer = events.pop() ?? '';
     events.forEach(appendStreamText);
     if (done) break;
